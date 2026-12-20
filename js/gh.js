@@ -33,11 +33,22 @@
       "/" + (CFG.branch || "main") + "/" + dataPath() + "?t=" + Date.now();
   }
 
-  /* ---------- read ---------- */
+  /* ---------- read (raw CDN first, API fallback) ---------- */
   function load() {
     return fetch(rawUrl(), { cache: "no-store" }).then(function (res) {
-      if (!res.ok) throw new Error("Could not load data (" + res.status + ")");
+      if (!res.ok) throw new Error("raw " + res.status);
       return res.json();
+    }).catch(function () {
+      return fetch(API + repoPath() + "/contents/" + dataPath() +
+          "?ref=" + (CFG.branch || "main"), {
+          headers: {
+            "Accept": "application/vnd.github.raw",
+            "X-GitHub-Api-Version": "2022-11-28"
+          }
+        }).then(function (res) {
+          if (!res.ok) throw new Error("Could not load data (" + res.status + ")");
+          return res.text().then(function (t) { return JSON.parse(t); });
+        });
     });
   }
 
