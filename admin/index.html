@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Owner Dashboard — Khan's Restaurant</title>
+  <link rel="stylesheet" href="css/dash.css">
+</head>
+<body>
+
+  <!-- ================= LOGIN ================= -->
+  <div class="login-wrap" id="loginView">
+    <div class="login-card">
+      <div class="mark"><span>K</span></div>
+      <h1>Owner Dashboard</h1>
+      <p class="muted">Khan's Restaurant — management system</p>
+      <form id="loginForm">
+        <label>Admin PIN
+          <input type="password" id="pinInput" required autocomplete="current-password" placeholder="Enter PIN">
+        </label>
+        <button type="submit" class="btn-primary">Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <div class="layout" id="dashView" hidden>
+
+    <!-- sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="mark small"><span>K</span></div><div><b id="brandName">Khan's</b><p class="muted tiny">Owner Dashboard</p></div></div>
+      <nav class="side-nav" id="sideNav">
+        <button data-sec="secDashboard" class="active">📊 Dashboard</button>
+        <button data-sec="secOrders">🧾 Orders</button>
+        <button data-sec="secMenu">🍛 Menu</button>
+        <button data-sec="secCategories">📁 Categories</button>
+        <button data-sec="secOffers">🎁 Offers</button>
+        <button data-sec="secReviews">⭐ Reviews</button>
+        <button data-sec="secInfo">🏪 Restaurant Info</button>
+        <button data-sec="secHomepage">🏠 Homepage</button>
+        <button data-sec="secSettings">⚙️ Website Settings</button>
+        <button data-sec="secQR">📱 QR Code</button>
+        <button data-sec="secSecurity">🔒 Security</button>
+      </nav>
+      <div class="side-foot">
+        <button class="btn-ghost full" id="themeToggle">🌙 Dark mode</button>
+        <button class="btn-ghost full" id="logoutBtn">Sign out</button>
+      </div>
+    </aside>
+    <button class="side-toggle" id="sideToggle">☰</button>
+
+    <!-- main -->
+    <main class="main">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page" id="secDashboard">
+        <h1>Dashboard</h1>
+        <p class="muted">Live overview of your restaurant</p>
+        <div class="stats">
+          <div class="card stat"><p class="stat-label">Total dishes</p><p class="stat-value" id="stDishes">0</p></div>
+          <div class="card stat"><p class="stat-label">Categories</p><p class="stat-value" id="stCats">0</p></div>
+          <div class="card stat"><p class="stat-label">Total orders</p><p class="stat-value" id="stOrders">0</p></div>
+          <div class="card stat"><p class="stat-label">Today's orders</p><p class="stat-value" id="stToday">0</p></div>
+          <div class="card stat wide"><p class="stat-label">Total revenue</p><p class="stat-value" id="stRevenue">₹0</p></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h2>Recent orders</h2>
+            <div id="recentOrders" class="list"></div>
+          </div>
+          <div class="card">
+            <h2>Popular dishes</h2>
+            <div id="popularDishes" class="list"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Quick actions</h2>
+          <div class="quick">
+            <button class="btn-primary" data-go="secMenu">+ Add a dish</button>
+            <button class="btn-primary" data-go="secOrders">🧾 Manage orders</button>
+            <button class="btn-primary" data-go="secOffers">+ Create offer</button>
+            <button class="btn-primary" data-go="secHomepage">📣 Announcement</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ORDERS ============ -->
+      <section class="page" id="secOrders" hidden>
+        <div class="page-head">
+          <div><h1>Orders</h1><p class="muted">Customers send orders to your WhatsApp — log & track them here</p></div>
+          <div class="row-actions">
+            <select id="orderFilter">
+              <option value="all">All</option>
+              <option>Pending</option><option>Accepted</option><option>Preparing</option>
+              <option>Ready</option><option>Delivered</option><option>Cancelled</option>
+            </select>
+            <button class="btn-ghost" id="csvBtn">Download CSV</button>
+            <button class="btn-primary" id="addOrderBtn">+ Add order</button>
+          </div>
+        </div>
+
+        <!-- new order form -->
+        <div class="card" id="orderFormCard" hidden>
+          <h2 id="orderFormTitle">Add order</h2>
+          <div class="grid2">
+            <label>Customer name<input id="nName" maxlength="60"></label>
+            <label>Phone<input id="nPhone" maxlength="15"></label>
+            <label>Mode
+              <select id="nMode"><option value="pickup">Pickup</option><option value="delivery">Delivery</option></select>
+            </label>
+            <label>Address<input id="nAddr" maxlength="200"></label>
+            <label class="wide">Items (name × qty × price — one per line)
+              <textarea id="nItems" rows="4" placeholder="Butter Chicken x 1 x 420&#10;Butter Naan x 4 x 60"></textarea>
+            </label>
+            <label>Notes<input id="nNotes" maxlength="200"></label>
+            <label>Status
+              <select id="nStatus"><option>Pending</option><option>Accepted</option><option>Preparing</option><option>Ready</option><option>Delivered</option><option>Cancelled</option></select>
+            </label>
+          </div>
+          <div class="row-actions" style="margin-top:14px">
+            <button class="btn-primary" id="saveOrderBtn">Save order</button>
+            <button class="btn-ghost" id="cancelOrderBtn">Cancel</button>
+          </div>
+        </div>
+
+        <div class="card table-wrap">
+          <table class="table" id="ordersTable">
+            <thead><tr><th>Time</th><th>ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Mode</th><th>Status</th><th></th></tr></thead>
+            <tbody id="ordersBody"><tr><td colspan="8" class="muted center">No orders yet.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ MENU ============ -->
+      <section class="page" id="secMenu" hidden>
+        <div class="page-head">
+          <div><h1>Menu management</h1><p class="muted">Changes appear on the website within seconds</p></div>
+          <button class="btn-primary" id="addDishBtn">+ Add dish</button>
+        </div>
+
+        <div class="card" id="dishFormCard" hidden>
+          <h2 id="dishFormTitle">Add dish</h2>
+          <div class="grid2">
+            <label>Dish name<input id="dName" maxlength="60"></label>
+            <label>Category<select id="dCategory"></select></label>
+            <label>Price (₹)<input id="dPrice" type="number" min="0" step="5"></label>
+            <label>Discount % <input id="dDiscount" type="number" min="0" max="100" value="0"></label>
+            <label class="wide">Description<textarea id="dDesc" rows="2" maxlength="240"></textarea></label>
+            <label>Image URL<input id="dImage" maxlength="300" placeholder="images/butter-chicken.jpg or https://..."></label>
+            <div class="checks">
+              <label class="check"><input type="checkbox" id="dVeg"> Vegetarian</label>
+              <label class="check"><input type="checkbox" id="dPopular"> Popular / recommended</label>
+              <label class="check"><input type="checkbox" id="dAvailable" checked> Available (untick = sold out)</label>
+            </div>
+            <label class="wide">Sizes (optional — one per line: Name = Price)
+              <textarea id="dSizes" rows="2" placeholder="Half = 250&#10;Full = 450"></textarea>
+            </label>
+          </div>
+          <div class="row-actions" style="margin-top:14px">
+            <button class="btn-primary" id="saveDishBtn">Save dish</button>
+            <button class="btn-ghost" id="cancelDishBtn">Cancel</button>
+          </div>
+        </div>
+
+        <div class="card table-wrap">
+          <table class="table" id="dishesTable">
+            <thead><tr><th>Dish</th><th>Category</th><th>Price</th><th>Flags</th><th></th></tr></thead>
+            <tbody id="dishesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ CATEGORIES ============ -->
+      <section class="page" id="secCategories" hidden>
+        <div class="page-head">
+          <div><h1>Categories</h1><p class="muted">Order and organise your menu</p></div>
+          <button class="btn-primary" id="addCatBtn">+ Add category</button>
+        </div>
+        <div class="card">
+          <div id="catsList" class="list"></div>
+        </div>
+      </section>
+
+      <!-- ============ OFFERS ============ -->
+      <section class="page" id="secOffers" hidden>
+        <div class="page-head">
+          <div><h1>Offers &amp; discounts</h1><p class="muted">Shown to customers on the website</p></div>
+          <button class="btn-primary" id="addOfferBtn">+ Create offer</button>
+        </div>
+        <div class="card" id="offerFormCard" hidden>
+          <div class="grid2">
+            <label>Offer title<input id="ofTitle" maxlength="80"></label>
+            <label>Code (optional)<input id="ofCode" maxlength="20"></label>
+            <label>Type<select id="ofType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option></select></label>
+            <label>Value<input id="ofValue" type="number" min="0" step="1"></label>
+            <label>Start date<input id="ofStart" type="date"></label>
+            <label>End date<input id="ofEnd" type="date"></label>
+            <label class="wide">Description<textarea id="ofDesc" rows="2" maxlength="240"></textarea></label>
+            <label class="check"><input type="checkbox" id="ofActive" checked> Active (visible on website)</label>
+          </div>
+          <div class="row-actions" style="margin-top:14px">
+            <button class="btn-primary" id="saveOfferBtn">Save offer</button>
+            <button class="btn-ghost" id="cancelOfferBtn">Cancel</button>
+          </div>
+        </div>
+        <div class="card"><div id="offersList" class="list"></div></div>
+      </section>
+
+      <!-- ============ REVIEWS ============ -->
+      <section class="page" id="secReviews" hidden>
+        <div class="page-head">
+          <div><h1>Customer reviews</h1><p class="muted">Approved reviews appear on the website</p></div>
+          <button class="btn-primary" id="addReviewBtn">+ Add review</button>
+        </div>
+        <div class="card" id="reviewFormCard" hidden>
+          <div class="grid2">
+            <label>Customer name<input id="rvName" maxlength="60"></label>
+            <label>Rating (1–5)<input id="rvRating" type="number" min="1" max="5" value="5"></label>
+            <label class="wide">Review text<textarea id="rvText" rows="3" maxlength="400"></textarea></label>
+          </div>
+          <div class="row-actions" style="margin-top:14px">
+            <button class="btn-primary" id="saveReviewBtn">Save review</button>
+            <button class="btn-ghost" id="cancelReviewBtn">Cancel</button>
+          </div>
+        </div>
+        <div class="card"><div id="reviewsList" class="list"></div></div>
+      </section>
+
+      <!-- ============ RESTAURANT INFO ============ -->
+      <section class="page" id="secInfo" hidden>
+        <h1>Restaurant information</h1>
+        <p class="muted">Everything customers see about your restaurant</p>
+        <div class="card">
+          <div class="grid2">
+            <label>Restaurant name<input id="iName" maxlength="60"></label>
+            <label>Logo image URL<input id="iLogo" maxlength="300"></label>
+            <label class="wide">Description<textarea id="iDesc" rows="3" maxlength="500"></textarea></label>
+            <label>Contact number<input id="iPhone" maxlength="20"></label>
+            <label>WhatsApp number<input id="iWhatsapp" maxlength="20"></label>
+            <label>Email<input id="iEmail" maxlength="120"></label>
+            <label>Opening hours<input id="iHours" maxlength="60"></label>
+            <label>Weekly closing days<input id="iClosed" maxlength="60" placeholder="e.g. Friday"></label>
+            <label class="wide">Address<textarea id="iAddress" rows="2" maxlength="240"></textarea></label>
+            <label class="wide">Google Maps search / location link<input id="iMap" maxlength="400"></label>
+            <label>Facebook link<input id="iFb" maxlength="300"></label>
+            <label>Instagram link<input id="iIg" maxlength="300"></label>
+            <label>YouTube link<input id="iYt" maxlength="300"></label>
+            <label class="check"><input type="checkbox" id="iWaOrder"> Enable WhatsApp ordering</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HOMEPAGE ============ -->
+      <section class="page" id="secHomepage" hidden>
+        <h1>Homepage</h1>
+        <p class="muted">Banners, headings and announcements</p>
+        <div class="card">
+          <div class="grid2">
+            <label>Hero banner image URL<input id="hBanner" maxlength="300"></label>
+            <label>Welcome heading<input id="hHeading" maxlength="120"></label>
+            <label class="wide">Sub-heading<input id="hSub" maxlength="240"></label>
+            <label class="wide">Announcement bar (leave empty to hide)<input id="hAnnounce" maxlength="160" placeholder="e.g. 🎉 20% off on all biryanis this weekend!"></label>
+          </div>
+          <h2 style="margin-top:18px">Featured dishes</h2>
+          <div id="featuredList" class="checks"></div>
+          <h2 style="margin-top:18px">Sections visible on website</h2>
+          <div class="checks">
+            <label class="check"><input type="checkbox" data-sec-t="about" checked> About</label>
+            <label class="check"><input type="checkbox" data-sec-t="menu" checked> Menu</label>
+            <label class="check"><input type="checkbox" data-sec-t="reviews" checked> Reviews</label>
+            <label class="check"><input type="checkbox" data-sec-t="contact" checked> Contact</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WEBSITE SETTINGS ============ -->
+      <section class="page" id="secSettings" hidden>
+        <h1>Website settings</h1>
+        <p class="muted">Title, colours and footer</p>
+        <div class="card">
+          <div class="grid2">
+            <label class="wide">Website title (browser tab)<input id="sTitle" maxlength="120"></label>
+            <label>Favicon URL<input id="sFavicon" maxlength="300"></label>
+            <label>Theme font (CSS family)<input id="sFont" maxlength="120" placeholder="e.g. Georgia, serif"></label>
+            <label>Primary colour<input id="sPrimary" type="color" value="#14392b"></label>
+            <label>Accent colour<input id="sAccent" type="color" value="#e08b2d"></label>
+            <label class="wide">Footer text<input id="sFooter" maxlength="160"></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ QR ============ -->
+      <section class="page" id="secQR" hidden>
+        <h1>QR code</h1>
+        <p class="muted">Customers scan it to open your live menu — it always shows the latest dishes &amp; prices</p>
+        <div class="card center-card">
+          <img class="qr-big" src="images/menu-qr.png" alt="Menu QR code" id="qrImg">
+          <div class="row-actions" style="justify-content:center;margin-top:16px">
+            <a class="btn-primary" id="qrDownload" href="images/menu-qr.png" download="khan-restaurant-menu-qr.png">⬇ Download QR (PNG)</a>
+            <button class="btn-ghost" onclick="window.print()">🖨 Print</button>
+          </div>
+          <p class="muted" style="margin-top:12px" id="qrUrl"></p>
+        </div>
+      </section>
+
+      <!-- ============ SECURITY ============ -->
+      <section class="page" id="secSecurity" hidden>
+        <h1>Security</h1>
+        <div class="card">
+          <h2>Change admin PIN</h2>
+          <div class="grid2">
+            <label>New PIN (4+ characters)<input id="secNewPin" type="password" minlength="4"></label>
+            <label>Confirm new PIN<input id="secNewPin2" type="password" minlength="4"></label>
+          </div>
+          <button class="btn-primary" id="changePinBtn" style="margin-top:14px">Update PIN</button>
+        </div>
+        <div class="card">
+          <h2>GitHub connection</h2>
+          <p class="muted" id="ghStatus">…</p>
+          <label>Access token<input id="ghToken" type="password" placeholder="ghp_..."></label>
+          <div class="row-actions" style="margin-top:12px">
+            <button class="btn-primary" id="saveTokenBtn">Save token</button>
+            <button class="btn-ghost" id="testTokenBtn">Test connection</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="save-bar" id="saveBar">
+        <span class="muted" id="dirtyNote">No unsaved changes</span>
+        <button class="btn-primary" id="saveAllBtn">💾 Save all changes</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/gh.js"></script>
+  <script src="js/dash.js"></script>
+</body>
+</html>

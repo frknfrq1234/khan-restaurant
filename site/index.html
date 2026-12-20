@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Khan's Restaurant — Soura, Srinagar. Tandoor, curries, biryani and Kashmiri favourites.">
+  <title>Khan's Restaurant | Soura, Srinagar</title>
+  <link rel="icon" href="images/menu-qr.png" id="favicon">
+  <meta name="theme-color" content="#14392b" id="themeColor">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div class="announce" id="announceBar" hidden></div>
+
+  <header class="header" id="header">
+    <a class="brand" href="#home">
+      <span class="brand-mark" id="brandMark">K</span>
+      <span class="brand-name" id="brandName">Khan's Restaurant</span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#home">Home</a>
+      <a href="#menu">Menu</a>
+      <a href="#offers" id="navOffers" hidden>Offers</a>
+      <a href="#reviews" id="navReviews" hidden>Reviews</a>
+      <a href="#contact">Contact</a>
+      <button class="btn primary nav-cart" id="cartBtn">🛍 Order <span class="badge" id="cartCount">0</span></button>
+    </nav>
+    <button class="hamburger" id="hamburger" aria-label="Menu">☰</button>
+  </header>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="home">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-inner">
+      <p class="hero-kicker" id="heroKicker">Soura, Srinagar</p>
+      <h1 id="heroHeading">Authentic Kashmiri &amp; Mughlai cuisine</h1>
+      <p class="hero-sub" id="heroSub">Tandoor-fired favourites, biryani and curries — fresh every day.</p>
+      <div class="hero-cta">
+        <a class="btn primary lg" href="#menu">View menu</a>
+        <a class="btn ghost lg" id="heroCall" href="tel:+917006705292">📞 Call to order</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section class="about" id="about">
+    <div class="about-img"><img src="images/interior.jpg" alt="Restaurant interior" id="aboutImg" loading="lazy"></div>
+    <div class="about-text">
+      <h2>Welcome</h2>
+      <p id="aboutDesc">A warm family restaurant near SKIMS, Soura.</p>
+      <div class="info-chips">
+        <span class="chip" id="chipHours">🕘 9:00 AM – 11:30 PM</span>
+        <span class="chip" id="chipClosed" hidden></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MENU ================= -->
+  <section class="menu-sec" id="menu">
+    <h2>Our Menu</h2>
+    <p class="section-sub">Tap “Add to order” and send it to us on WhatsApp</p>
+    <div class="tabs" id="menuTabs"></div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </section>
+
+  <!-- ================= OFFERS ================= -->
+  <section class="offers" id="offers" hidden>
+    <h2>Special Offers</h2>
+    <div class="offer-grid" id="offerGrid"></div>
+  </section>
+
+  <!-- ================= REVIEWS ================= -->
+  <section class="reviews" id="reviews" hidden>
+    <h2>What our customers say</h2>
+    <div class="review-grid" id="reviewGrid"></div>
+  </section>
+
+  <!-- ================= CONTACT ================= -->
+  <section class="contact" id="contact">
+    <h2>Contact &amp; Location</h2>
+    <div class="contact-grid">
+      <div class="contact-card">
+        <h3 id="contactName">Khan's Restaurant</h3>
+        <p class="row">📞 <a id="contactPhone" href="tel:+917006705292">+91 70067 05292</a></p>
+        <p class="row" id="waRow">💬 <a id="contactWa" href="#" target="_blank" rel="noopener">WhatsApp us</a></p>
+        <p class="row" id="emailRow" hidden>✉️ <a id="contactEmail" href="#"></a></p>
+        <p class="row">📍 <a id="contactAddress" href="#" target="_blank" rel="noopener">Bohlachipora, Dr Ali Jan Road, near SKIMS, Soura, Srinagar</a></p>
+        <p class="row">🕘 <span id="contactHours">9:00 AM – 11:30 PM</span></p>
+        <p class="row" id="closedRow" hidden>🚫 <span id="contactClosed"></span></p>
+      </div>
+      <div class="contact-side">
+        <a class="btn primary lg" id="mapBtn" href="#" target="_blank" rel="noopener">📍 Open in Google Maps</a>
+        <div class="socials" id="socials"></div>
+        <img class="qr" src="images/menu-qr.png" alt="QR code to open the menu">
+        <p class="qr-note">Scan for the live menu</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p id="footerNote">© Khan's Restaurant — Soura, Srinagar</p>
+    <a href="https://khan-restaurant-admin.surge.sh">Admin panel</a>
+  </footer>
+
+  <!-- ================= ORDER FAB + DRAWER + CHECKOUT ================= -->
+  <button class="fab" id="fab">🛍 View order <span class="badge" id="fabCount">0</span></button>
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head"><h3>Your order</h3><button class="x" id="drawerClose">✕</button></div>
+    <div class="drawer-body" id="drawerItems"></div>
+    <div class="drawer-foot">
+      <div class="total-row"><span>Total</span><strong id="cartTotal">₹0</strong></div>
+      <button class="btn primary lg full" id="checkoutBtn">Place order</button>
+      <p class="note">Pay on delivery / pickup. We'll confirm on call.</p>
+    </div>
+  </aside>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <div class="drawer-head"><h3>Complete your order</h3><button class="x" id="modalClose">✕</button></div>
+      <form id="orderForm" class="form">
+        <label>Name *<input id="oName" required maxlength="60"></label>
+        <label>Phone *<input id="oPhone" required inputmode="tel" maxlength="15"></label>
+        <div class="mode-row">
+          <label class="radio"><input type="radio" name="oMode" value="pickup" checked> Pickup</label>
+          <label class="radio"><input type="radio" name="oMode" value="delivery"> Delivery</label>
+        </div>
+        <label id="addrWrap" hidden>Delivery address *<textarea id="oAddr" maxlength="200" rows="2"></textarea></label>
+        <label>Notes (optional)<textarea id="oNotes" maxlength="200" rows="2"></textarea></label>
+        <button class="btn primary lg full" type="submit">Confirm order</button>
+        <p class="note">We'll call you to confirm.</p>
+      </form>
+      <div id="successBox" hidden>
+        <div class="ok-icon">✓</div>
+        <h3>Almost done!</h3>
+        <p id="successText"></p>
+        <a class="btn wa lg full" id="waSend" target="_blank" rel="noopener">Send order on WhatsApp</a>
+        <button class="btn ghost lg full" id="doneBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/gh.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
