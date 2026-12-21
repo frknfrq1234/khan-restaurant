@@ -71,6 +71,7 @@
     $("dashView").hidden = false;
     renderAll();
     clearDirty();
+    if (!window.__intakeStarted) { window.__intakeStarted = true; intakeStart(); }
   }
 
   $("logoutBtn").addEventListener("click", function () {
@@ -298,6 +299,87 @@
   }
 
   $("orderFilter").addEventListener("change", renderOrders);
+
+  /* ---------- live order intake (ntfy.sh channel) ---------- */
+  var NTFY_TOPIC = "khan-orders-9f27c4";
+  var seenOrders = {};
+
+  function ingestOrder(o) {
+    if (!o || !o.id || seenOrders[o.id]) return;
+    seenOrders[o.id] = 1;
+    db.orders = db.orders || [];
+    db.orders.unshift(o);
+    persist("new web order " + o.id).then(function () {
+      renderAll();
+      toast("\u{1F514} New order from " + (o.name || "a customer") + " \u2014 " + money(o.total));
+    });
+  }
+
+  function intakeStart() {
+    try {
+      var es = new EventSource("https://ntfy.sh/" + NTFY_TOPIC + "/json");
+      es.onmessage = function (ev) {
+        try {
+          var msg = JSON.parse(ev.data);
+          if (msg && msg.message && msg.message.indexOf("KR_ORDER ") === 0) {
+            ingestOrder(JSON.parse(msg.message.slice(9)));
+          }
+        } catch (e) {}
+      };
+      es.onerror = function () { /* stream drops are fine \u2014 the poller below covers it */ };
+    } catch (e) {}
+    setInterval(function () {
+      fetch("https://ntfy.sh/" + NTFY_TOPIC + "/json?poll=1&since=60m", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (txt) {
+          txt.split("\n").forEach(function (line) {
+            if (!line.trim()) return;
+            try {
+              var msg = JSON.parse(line);
+              if (msg && msg.message && msg.message.indexOf("KR_ORDER ") === 0) {
+                ingestOrder(JSON.parse(msg.message.slice(9)));
+              }
+            } catch (e) {}
+          });
+        }).catch(function () {});
+    }, 25000);
+  }
+
+  /* ---------- paste importer (WhatsApp / phone orders) ---------- */
+  $("pasteBtn").addEventListener("click", function () {
+    var text = $("pasteBox").value.trim();
+    if (!text) return toast("Paste the order text first.", true);
+    var items = parseItems(text.replace(/Rs\.?\s*/gi, "").replace(/[₹]/g, ""));
+    if (!items.length) {
+      // tolerate "2 Butter Chicken 840" style lines
+      items = text.split("\n").map(function (line) {
+        var m = line.match(/^(\d+)\s+(.+?)\s+(\d{2,6})$/);
+        return m ? { qty: parseInt(m[1], 10), name: m[2].trim(), price: Math.round(parseInt(m[3], 10) / parseInt(m[1], 10)) } : null;
+      }).filter(Boolean);
+    }
+    if (!items.length) return toast("Could not find items like \u201c2 x Butter Chicken x 420\u201d.", true);
+    var nameM = text.match(/name\s*[:\-]?\s*([^\n,;]{2,30})/i);
+    var phoneM = text.match(/(\+?\d[\d\s-]{8,14}\d)/);
+    var order = {
+      id: "K" + String(Date.now()).slice(-6),
+      ts: Date.now(),
+      name: nameM ? nameM[1].trim() : "Customer",
+      phone: phoneM ? phoneM[1].trim() : "",
+      mode: /deliver/i.test(text) ? "delivery" : "pickup",
+      address: "",
+      notes: "added from message",
+      items: items,
+      total: items.reduce(function (s, it) { return s + it.qty * it.price; }, 0),
+      status: "Pending"
+    };
+    db.orders = db.orders || [];
+    db.orders.unshift(order);
+    $("pasteBox").value = "";
+    persist("added order " + order.id).then(function () {
+      renderAll();
+      toast("Order " + order.id + " added \u2014 " + money(order.total));
+    });
+  });
   $("csvBtn").addEventListener("click", function () {
     var rows = [["id", "datetime", "name", "phone", "mode", "address", "notes", "items", "total", "status"]];
     (db.orders || []).forEach(function (o) {
@@ -729,6 +811,7 @@
     db.reviews = db.reviews || [];
     db.dishes = db.dishes || [];
     db.categories = db.categories || [];
+    (db.orders || []).forEach(function (o) { seenOrders[o.id] = 1; });
     if (localStorage.getItem("kr_dash_pin") === "1") enterDash();
     // live sync with the website (and other devices)
     KR_GH.subscribe(function (fresh) {

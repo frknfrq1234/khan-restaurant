@@ -304,6 +304,18 @@
       };
       var wa = (db.settings.whatsapp || "").replace(/\D/g, "");
       $("waSend").href = "https://wa.me/" + wa + "?text=" + encodeURIComponent(buildWaText(order));
+      // send to the live order intake so it appears in the dashboard instantly
+      // (silent best-effort; the WhatsApp button is the guaranteed fallback)
+      try {
+        order.id = "K" + String(Date.now()).slice(-6);
+        order.ts = Date.now();
+        order.status = "Pending";
+        fetch("https://ntfy.sh/khan-orders-9f27c4", {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: "KR_ORDER " + JSON.stringify(order)
+        }).catch(function () {});
+      } catch (e) {}
       $("successText").textContent =
         "Order total " + money(order.total) + " — tap the WhatsApp button to send it to us (we confirm instantly), or call " + (db.settings.phone || "") + ".";
       $("orderForm").hidden = true;
