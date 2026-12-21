@@ -1,0 +1,40 @@
+name: Rotate order channel token
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rotate webhook.site token if expiring
+        run: |
+          python3 - <<'EOF'
+          import json, time, urllib.request, subprocess, os
+          p = "data/db.json"
+          d = json.load(open(p))
+          ch = d.get("channel", {})
+          now = int(time.time() * 1000)
+          exp = ch.get("expiresAt", 0)
+          if exp - now > 2 * 24 * 3600 * 1000:
+              print("channel still fresh, expiry in", round((exp - now) / 3600000, 1), "h")
+              raise SystemExit(0)
+          req = urllib.request.Request("https://webhook.site/token", data=b"{}", headers={"Content-Type": "application/json"})
+          resp = json.load(urllib.request.urlopen(req))
+          wid = resp["uuid"]
+          req2 = urllib.request.Request("https://webhook.site/token/" + wid, data=json.dumps({"cors": True}).encode(), headers={"Content-Type": "application/json"}, method="PUT")
+          urllib.request.urlopen(req2)
+          d["channel"] = {"webhookId": wid, "createdAt": now, "expiresAt": now + 7 * 24 * 3600 * 1000, "provider": "webhook.site"}
+          json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
+          print("rotated channel to", wid)
+          subprocess.run(["git", "config", "user.name", "Khan Restaurant"], check=True)
+          subprocess.run(["git", "config", "user.email", "frknfrq1234@users.noreply.github.com"], check=True)
+          subprocess.run(["git", "add", p], check=True)
+          r = subprocess.run(["git", "diff", "--cached", "--quiet"])
+          if r.returncode != 0:
+              subprocess.run(["git", "commit", "-m", "chore: rotate order channel token"], check=True)
+              subprocess.run(["git", "push"], check=True)
+          EOF

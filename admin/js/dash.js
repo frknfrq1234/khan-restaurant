@@ -316,6 +316,37 @@
   }
 
   function intakeStart() {
+    // Primary live channel: webhook.site inbox, read through r.jina.ai (CORS-enabled reader)
+    var seenReq = {};
+    function pump() {
+      var wid = (db.channel && db.channel.webhookId) || "89c60fe6-dfee-4d01-9fe5-80685f33546f";
+      var api = "https://webhook.site/token/" + wid + "/requests?token=" + wid + "&cb=" + Date.now();
+      fetch("https://r.jina.ai/" + api, { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (txt) {
+          if (!txt) return;
+          var start = txt.indexOf("{\"data\"");
+          if (start < 0) start = txt.indexOf("{");
+          if (start < 0) return;
+          var data;
+          try { data = JSON.parse(txt.slice(start)); } catch (e) { return; }
+          var list = (data && data.data) || [];
+          list.forEach(function (req) {
+            if (!req || seenReq[req.uuid]) return;
+            seenReq[req.uuid] = 1;
+            var body = req.content || "";
+            var idx = body.indexOf("KR_ORDER ");
+            if (idx < 0) return;
+            try {
+              var o = JSON.parse(body.slice(idx + 9));
+              if (o && o.id && !seenOrders[o.id]) ingestOrder(o);
+            } catch (e) {}
+          });
+        }).catch(function () {});
+    }
+    pump();
+    setInterval(pump, 20000);
+    // Backup channel: ntfy (works only where anonymous publish is allowed)
     try {
       var es = new EventSource("https://ntfy.sh/" + NTFY_TOPIC + "/json");
       es.onmessage = function (ev) {
@@ -326,7 +357,7 @@
           }
         } catch (e) {}
       };
-      es.onerror = function () { /* stream drops are fine \u2014 the poller below covers it */ };
+      es.onerror = function () { /* stream drops are fine \u2014 the poller covers it */ };
     } catch (e) {}
     setInterval(function () {
       fetch("https://ntfy.sh/" + NTFY_TOPIC + "/json?poll=1&since=60m", { cache: "no-store" })

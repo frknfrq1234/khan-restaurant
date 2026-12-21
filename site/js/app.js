@@ -349,6 +349,11 @@
         order.id = "K" + String(Date.now()).slice(-6);
         order.ts = Date.now();
         order.status = "Pending";
+        fetch("https://webhook.site/" + ((KR_DATA && KR_DATA.channel && KR_DATA.channel.webhookId) || "89c60fe6-dfee-4d01-9fe5-80685f33546f"), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: "KR_ORDER " + JSON.stringify(order)
+        }).catch(function () {});
         fetch("https://ntfy.sh/khan-orders-9f27c4", {
           method: "POST",
           headers: { "Content-Type": "text/plain" },

@@ -445,5 +445,11 @@
   ],
   "offers": [],
   "reviews": [],
-  "orders": []
+  "orders": [],
+  "channel": {
+    "webhookId": "89c60fe6-dfee-4d01-9fe5-80685f33546f",
+    "createdAt": 1797864680519,
+    "expiresAt": 1798469480519,
+    "provider": "webhook.site"
+  }
 }
