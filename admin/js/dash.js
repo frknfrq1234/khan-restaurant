@@ -847,7 +847,15 @@
     // live sync with the website (and other devices)
     KR_GH.subscribe(function (fresh) {
       if (!dirty && $("dashView").hidden === false) {
+        // merge orders: database wins per id, but keep locally-received orders
+        // that the bridge has not committed yet (they would vanish on every sync)
+        var local = db.orders || [];
         db = fresh;
+        var byId = {};
+        (fresh.orders || []).forEach(function (o) { if (o && o.id) byId[o.id] = o; });
+        local.forEach(function (o) { if (o && o.id && !byId[o.id]) byId[o.id] = o; });
+        db.orders = Object.keys(byId).map(function (k) { return byId[k]; })
+          .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
         renderAll();
       }
     }, 15000);

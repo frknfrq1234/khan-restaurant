@@ -1,0 +1,90 @@
+name: Order channel bridge
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull web orders into the database
+        run: |
+          python3 - <<'EOF'
+          import json, time, urllib.request, subprocess
+          p = "data/db.json"
+          d = json.load(open(p))
+          ch = d.get("channel", {})
+          wid = ch.get("webhookId", "89c60fe6-dfee-4d01-9fe5-80685f33546f")
+          have = {o.get("id") for o in d.get("orders", []) if o.get("id")}
+          found = []
+
+          def parse_body(body):
+              if not body:
+                  return None
+              idx = body.find("KR_ORDER ")
+              if idx < 0:
+                  return None
+              try:
+                  o = json.loads(body[idx + 9:].strip())
+              except Exception:
+                  return None
+              if isinstance(o, dict) and o.get("id") and o.get("items") and o.get("phone"):
+                  return o
+              return None
+
+          try:
+              u = f"https://webhook.site/token/{wid}/requests?token={wid}"
+              req = urllib.request.Request(u, headers={"User-Agent": "khan-bridge"})
+              r = json.load(urllib.request.urlopen(req, timeout=25))
+              for q in r.get("data", []):
+                  o = parse_body(q.get("content", ""))
+                  if o and o["id"] not in have:
+                      found.append(o)
+          except Exception as e:
+              print("webhook inbox error:", e)
+
+          try:
+              u = "https://ntfy.sh/khan-orders-9f27c4/json?poll=1&since=7d"
+              req = urllib.request.Request(u, headers={"User-Agent": "khan-bridge"})
+              txt = urllib.request.urlopen(req, timeout=25).read().decode()
+              for line in txt.splitlines():
+                  if not line.strip():
+                      continue
+                  try:
+                      msg = json.loads(line)
+                  except Exception:
+                      continue
+                  o = parse_body(msg.get("message", ""))
+                  if o and o["id"] not in have:
+                      found.append(o)
+          except Exception as e:
+              print("ntfy inbox error:", e)
+
+          if found:
+              d.setdefault("orders", [])
+              for o in found:
+                  if o["id"] in have:
+                      continue
+                  o.setdefault("status", "Pending")
+                  o.setdefault("ts", int(time.time() * 1000))
+                  d["orders"].append(o)
+                  have.add(o["id"])
+                  print("bridged order", o["id"], o.get("name"))
+              d["orders"].sort(key=lambda o: o.get("ts", 0), reverse=True)
+              d["orders"] = d["orders"][:200]
+              json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
+              subprocess.run(["git", "config", "user.name", "Khan Restaurant"], check=True)
+              subprocess.run(["git", "config", "user.email", "frknfrq1234@users.noreply.github.com"], check=True)
+              subprocess.run(["git", "add", p], check=True)
+              if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
+                  subprocess.run(["git", "commit", "-m", "feat: bridge web orders into database"], check=True)
+                  subprocess.run(["git", "pull", "--rebase", "-q"], check=True)
+                  subprocess.run(["git", "push", "-q"], check=True)
+          else:
+              print("inbox scanned; no new orders")
+          EOF
