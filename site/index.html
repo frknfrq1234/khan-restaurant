@@ -43,6 +43,13 @@
     </div>
   </section>
 
+  <!-- ================= TODAY'S SPECIALS (main screen) ================= -->
+  <section class="specials" id="specials" hidden>
+    <h2>⭐ Today's specials &amp; favourites</h2>
+    <p class="section-sub">Added &amp; updated live from the dashboard</p>
+    <div class="specials-row" id="specialsRow"></div>
+  </section>
+
   <!-- ================= ABOUT ================= -->
   <section class="about" id="about">
     <div class="about-img"><img src="images/interior.jpg" alt="Restaurant interior" id="aboutImg" loading="lazy"></div>
@@ -124,7 +131,8 @@
         <label>Name *<input id="oName" required maxlength="60"></label>
         <label>Phone *<input id="oPhone" required inputmode="tel" maxlength="15"></label>
         <div class="mode-row">
-          <label class="radio"><input type="radio" name="oMode" value="pickup" checked> Pickup</label>
+          <label class="radio"><input type="radio" name="oMode" value="dinein" checked> Dine-in</label>
+          <label class="radio"><input type="radio" name="oMode" value="pickup"> Pickup</label>
           <label class="radio"><input type="radio" name="oMode" value="delivery"> Delivery</label>
         </div>
         <label id="addrWrap" hidden>Delivery address *<textarea id="oAddr" maxlength="200" rows="2"></textarea></label>
@@ -140,6 +148,21 @@
         <button class="btn ghost lg full" id="doneBtn">Close</button>
       </div>
     </div>
+  </div>
+
+  <!-- always-visible cart bar (main screen) -->
+  <div class="cartbar" id="cartBar" hidden>
+    <div class="cartbar-info"><b id="cartBarCount">0 items</b><span id="cartBarTotal">₹0</span></div>
+    <button class="btn primary" id="cartBarBtn">🛒 View order</button>
+  </div>
+
+  <!-- added-to-cart toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- floating customer-care buttons -->
+  <div class="help-fab">
+    <a class="help-btn call" id="helpCall" href="tel:+917006705292">📞</a>
+    <a class="help-btn wa" id="helpWa" href="#" target="_blank" rel="noopener">💬</a>
   </div>
 
   <script src="js/config.js"></script>

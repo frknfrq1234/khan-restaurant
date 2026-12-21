@@ -135,6 +135,7 @@
         if (cart[key]) cart[key].qty += 1;
         else cart[key] = { id: d.id, name: d.name + (sizeBtn ? " (" + sizeBtn.getAttribute("data-size") + ")" : ""), price: chosen, qty: 1 };
         renderCart();
+        showToast("✓ Added " + d.name + " to your order");
       });
     }
     el.querySelectorAll("[data-size]").forEach(function (sb) {
@@ -190,6 +191,31 @@
     });
   }
 
+  function renderSpecials() {
+    var ids = (db.homepage || {}).featured || [];
+    var picks = (db.dishes || []).filter(function (d) { return ids.indexOf(d.id) >= 0 && d.available !== false; });
+    if (!picks.length) picks = (db.dishes || []).filter(function (d) { return d.popular && d.available !== false; }).slice(0, 4);
+    var sec = $("specials");
+    sec.hidden = !picks.length;
+    var row = $("specialsRow");
+    row.innerHTML = "";
+    picks.slice(0, 6).forEach(function (d) {
+      var after = d.discount > 0 ? Math.round(d.price - (d.discount <= 100 ? d.price * d.discount / 100 : d.discount)) : d.price;
+      var el = document.createElement("div");
+      el.className = "special-card";
+      el.innerHTML =
+        (d.image ? '<div class="special-img" style="background-image:url(\'' + esc(d.image) + '\')"></div>' : '<div class="special-img none">🍽</div>') +
+        '<div class="special-body"><b>' + esc(d.name) + '</b><span class="price">' + money(after) + '</span></div>';
+      el.addEventListener("click", function () {
+        if (cart[d.id]) cart[d.id].qty += 1;
+        else cart[d.id] = { id: d.id, name: d.name, price: after, qty: 1 };
+        renderCart();
+        showToast("✓ Added " + d.name + " to your order");
+      });
+      row.appendChild(el);
+    });
+  }
+
   function renderReviews() {
     var reviews = (db.reviews || []).filter(function (r) { return r.approved !== false; });
     var sec = $("reviews");
@@ -214,10 +240,23 @@
     return Object.keys(cart).reduce(function (s, k) { return s + cart[k].qty * cart[k].price; }, 0);
   }
 
+  function showToast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
   function renderCart() {
     $("cartCount").textContent = cartCount();
     $("fabCount").textContent = cartCount();
     $("cartTotal").textContent = money(cartTotal());
+    // always-visible cart bar on the main screen
+    var n = cartCount();
+    $("cartBar").hidden = n === 0;
+    $("cartBarCount").textContent = n + (n === 1 ? " item" : " items");
+    $("cartBarTotal").textContent = money(cartTotal());
     var body = $("drawerItems");
     var keys = Object.keys(cart);
     if (!keys.length) {
@@ -332,6 +371,7 @@
     db = data;
     applySettings(db.settings || {});
     renderMenu();
+    renderSpecials();
     renderOffers();
     renderReviews();
     renderCart();
@@ -348,6 +388,12 @@
     $("hamburger").addEventListener("click", function () {
       $("nav").classList.toggle("open");
     });
+    $("cartBarBtn").addEventListener("click", function () {
+      $("drawer").classList.add("open");
+      $("overlay").classList.add("show");
+    });
+    $("helpCall").href = "tel:" + ((db.settings.phone || "").replace(/[^\d+]/g, ""));
+    $("helpWa").href = "https://wa.me/" + ((db.settings.whatsapp || "").replace(/\D/g, ""));
     document.querySelectorAll('.nav a').forEach(function (a) {
       a.addEventListener("click", function () { $("nav").classList.remove("open"); });
     });
