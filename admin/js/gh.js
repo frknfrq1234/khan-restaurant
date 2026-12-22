@@ -57,7 +57,7 @@
     // MUST be authenticated: unauthenticated GETs on a public repo are
     // CDN-cached and return a stale sha for ~a minute after any write.
     var tkn = token();
-    var hdrs = { "Accept": "application/vnd.github+json", "Cache-Control": "no-cache" };
+    var hdrs = { "Accept": "application/vnd.github+json" };
     if (tkn) hdrs["Authorization"] = "Bearer " + tkn;
     return fetch(API + repoPath() + "/contents/" + dataPath() +
         "?ref=" + (CFG.branch || "main") + "&t=" + Date.now(), {
