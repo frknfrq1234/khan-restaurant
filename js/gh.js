@@ -64,29 +64,43 @@
 
   function save(db, message) {
     var tkn = token();
-    if (!tkn) return Promise.reject(new Error("Not connected to GitHub yet (missing token)."));
-    return currentSha().then(function (sha) {
-      var body = {
-        message: message || ("update " + new Date().toISOString()),
-        content: b64utf8(JSON.stringify(db, null, 2)),
-        branch: CFG.branch || "main"
-      };
-      if (sha) body.sha = sha;
-      return fetch(API + repoPath() + "/contents/" + dataPath(), {
-        method: "PUT",
-        headers: {
-          "Accept": "application/vnd.github+json",
-          "Authorization": "Bearer " + tkn,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(body)
+    if (!tkn) return Promise.reject(new Error("Not connected to GitHub \u2014 changes are NOT saved. Open your dashboard link (the #token= link) once, or paste the token in \u{1F512} Security."));
+    var payload = JSON.stringify(db, null, 2);
+    function attempt(n) {
+      return currentSha().then(function (sha) {
+        var body = {
+          message: message || ("update " + new Date().toISOString()),
+          content: b64utf8(payload),
+          branch: CFG.branch || "main"
+        };
+        if (sha) body.sha = sha;
+        return fetch(API + repoPath() + "/contents/" + dataPath(), {
+          method: "PUT",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + tkn,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (json) {
+          if (res.ok) return json;
+          var msg = json.message || ("Save failed (" + res.status + ")");
+          // 409/422 = the file changed under us (rapid saves / the order bridge).
+          // GitHub's sha is briefly stale right after a write — wait and retry fresh.
+          if ((res.status === 409 || res.status === 422) && n < 5) {
+            return new Promise(function (r) { setTimeout(r, 700 * n); })
+              .then(function () { return attempt(n + 1); });
+          }
+          if (res.status === 401 || res.status === 403) {
+            throw new Error("GitHub token invalid or expired \u2014 paste a fresh token in \u{1F512} Security.");
+          }
+          throw new Error(msg);
+        });
       });
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (json) {
-        if (!res.ok) throw new Error(json.message || ("Save failed (" + res.status + ")"));
-        return json;
-      });
-    });
+    }
+    return attempt(1);
   }
 
   /* ---------- token helpers (dashboard) ---------- */
