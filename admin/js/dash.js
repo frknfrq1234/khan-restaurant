@@ -825,7 +825,7 @@
     if (KR_GH.hasToken && KR_GH.hasToken()) return;
     var b = document.createElement("div");
     b.id = "connBanner";
-    b.style.cssText = "position:fixed;bottom:0;left:0;right:0;background:#b3261e;color:#fff;padding:11px 16px;font:600 13px/1.45 system-ui,sans-serif;z-index:9999;text-align:center";
+    b.style.cssText = "position:fixed;bottom:0;left:0;right:0;background:#b3261e;color:#fff;padding:11px 16px;font:600 13px/1.45 system-ui,sans-serif;z-index:9999;text-align:center;pointer-events:none";
     b.textContent = "\u26A0 This device is NOT connected to GitHub \u2014 changes will NOT save. Tap your dashboard link (the #token= link) once, or paste the token in \u{1F512} Security.";
     document.body.appendChild(b);
   }
