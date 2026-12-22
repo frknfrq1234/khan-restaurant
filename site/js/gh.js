@@ -54,9 +54,14 @@
 
   /* ---------- write (owner only) ---------- */
   function currentSha() {
+    // MUST be authenticated: unauthenticated GETs on a public repo are
+    // CDN-cached and return a stale sha for ~a minute after any write.
+    var tkn = token();
+    var hdrs = { "Accept": "application/vnd.github+json", "Cache-Control": "no-cache" };
+    if (tkn) hdrs["Authorization"] = "Bearer " + tkn;
     return fetch(API + repoPath() + "/contents/" + dataPath() +
-        "?ref=" + (CFG.branch || "main"), {
-        headers: { "Accept": "application/vnd.github+json" }
+        "?ref=" + (CFG.branch || "main") + "&t=" + Date.now(), {
+        headers: hdrs
       })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (json) { return json ? json.sha : null; });
@@ -75,8 +80,8 @@
     var tkn = token();
     if (!tkn) return Promise.reject(new Error("Not connected to GitHub \u2014 changes are NOT saved. Open your dashboard link (the #token= link) once, or paste the token in \u{1F512} Security."));
     var payload = JSON.stringify(db, null, 2);
-    function attempt(n) {
-      return currentSha().then(function (sha) {
+    function attempt(n, forcedSha) {
+      return (forcedSha ? Promise.resolve(forcedSha) : currentSha()).then(function (sha) {
         var body = {
           message: message || ("update " + new Date().toISOString()),
           content: b64utf8(payload),
@@ -97,10 +102,11 @@
           if (res.ok) return json;
           var msg = json.message || ("Save failed (" + res.status + ")");
           // 409/422 = the file changed under us (rapid saves / the order bridge).
-          // GitHub's sha is briefly stale right after a write — wait and retry fresh.
+          // The error message carries the real current sha — use it directly.
           if ((res.status === 409 || res.status === 422) && n < 6) {
-            return new Promise(function (r) { setTimeout(r, 900 * n); })
-              .then(function () { return attempt(n + 1); });
+            var m = msg.match(/[a-f0-9]{40}/);
+            return new Promise(function (r) { setTimeout(r, 500 * n); })
+              .then(function () { return attempt(n + 1, m ? m[0] : null); });
           }
           if (res.status === 401 || res.status === 403) {
             throw new Error("GitHub token invalid or expired \u2014 paste a fresh token in \u{1F512} Security.");
@@ -109,7 +115,7 @@
         });
       });
     }
-    return attempt(1);
+    return attempt(1, null);
   }
 
   /* ---------- token helpers (dashboard) ---------- */
