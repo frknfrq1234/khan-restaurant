@@ -62,7 +62,16 @@
       .then(function (json) { return json ? json.sha : null; });
   }
 
+  /* Writes are serialized: concurrent saves (double-taps, order ingest vs.
+     manual save) otherwise race and endlessly 409 each other. */
+  var saveQueue = Promise.resolve();
   function save(db, message) {
+    var run = saveQueue.then(function () { return doSave(db, message); });
+    saveQueue = run.catch(function () { /* keep the chain alive */ });
+    return run;
+  }
+
+  function doSave(db, message) {
     var tkn = token();
     if (!tkn) return Promise.reject(new Error("Not connected to GitHub \u2014 changes are NOT saved. Open your dashboard link (the #token= link) once, or paste the token in \u{1F512} Security."));
     var payload = JSON.stringify(db, null, 2);
@@ -89,8 +98,8 @@
           var msg = json.message || ("Save failed (" + res.status + ")");
           // 409/422 = the file changed under us (rapid saves / the order bridge).
           // GitHub's sha is briefly stale right after a write — wait and retry fresh.
-          if ((res.status === 409 || res.status === 422) && n < 5) {
-            return new Promise(function (r) { setTimeout(r, 700 * n); })
+          if ((res.status === 409 || res.status === 422) && n < 6) {
+            return new Promise(function (r) { setTimeout(r, 900 * n); })
               .then(function () { return attempt(n + 1); });
           }
           if (res.status === 401 || res.status === 403) {
